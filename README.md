@@ -106,3 +106,7 @@ Resultados documentados en [`docs/pruebas.md`](docs/pruebas.md).
 - [Pruebas](docs/pruebas.md)
 - [Bitácora de avance](docs/bitacora.md)
 - [Herramientas utilizadas](docs/herramientas.md)
+
+## Licencia
+
+MIT. Ver [`LICENSE`](LICENSE).
