@@ -1,6 +1,8 @@
 # Arquitectura y diagramas UML
 
-Los diagramas están en Mermaid, que GitHub muestra como imagen.
+Los diagramas están en Mermaid, que GitHub muestra como imagen. También hay versiones en PNG en `docs/img/`.
+
+![Arquitectura del sistema](img/arquitectura.png)
 
 ## Casos de uso
 
@@ -33,6 +35,8 @@ flowchart LR
 | Consultar rentabilidad | Ventas, costo de lo vendido, ganancia y margen. |
 
 ## Diagrama de clases (modelo de datos)
+
+![Modelo de datos](img/modelo-datos.png)
 
 ```mermaid
 classDiagram

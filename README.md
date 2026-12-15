@@ -26,7 +26,7 @@ Según los lineamientos del docente:
 
 | Entregable | Dónde está | Estado |
 |---|---|---|
-| Ficha técnica (Word) | [`docs/ficha-propuesta-moyano.docx`](docs/ficha-propuesta-moyano.docx) | Hecho |
+| Ficha técnica (Word) | [`docs/ficha-propuesta-moyano.docx`](docs/ficha-propuesta-moyano.docx) ([PDF](docs/ficha-propuesta-moyano.pdf)) | Hecho |
 | Presentación comercial y técnica | `docs/presentacion` | Pendiente (febrero) |
 | Bitácora de avance | [`docs/bitacora.md`](docs/bitacora.md) | Al día |
 | Herramientas utilizadas | [`docs/herramientas.md`](docs/herramientas.md) | Hecho |
@@ -39,6 +39,8 @@ Según los lineamientos del docente:
 Tipo de desarrollo: **full stack** (React + FastAPI + PostgreSQL), que es el estándar que pide la materia. El despliegue en la nube está previsto para enero.
 
 ## Arquitectura
+
+![Arquitectura del sistema](docs/img/arquitectura.png)
 
 ```
 React (Vite)  --HTTP/JSON-->  FastAPI  --SQLAlchemy-->  PostgreSQL
