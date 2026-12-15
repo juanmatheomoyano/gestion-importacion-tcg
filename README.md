@@ -20,6 +20,24 @@ Un emprendimiento que importa producto de Pokémon TCG para revender en Argentin
 | Despliegue en la nube | Pendiente (enero) |
 | Demo grabada y presentación | Pendiente (febrero) |
 
+## Entregables de la materia
+
+Según los lineamientos del docente:
+
+| Entregable | Dónde está | Estado |
+|---|---|---|
+| Ficha técnica (Word) | [`docs/ficha-propuesta-moyano.docx`](docs/ficha-propuesta-moyano.docx) | Hecho |
+| Presentación comercial y técnica | `docs/presentacion` | Pendiente (febrero) |
+| Bitácora de avance | [`docs/bitacora.md`](docs/bitacora.md) | Al día |
+| Herramientas utilizadas | [`docs/herramientas.md`](docs/herramientas.md) | Hecho |
+| Diagramas UML | [`docs/arquitectura.md`](docs/arquitectura.md) | Hecho |
+| Repositorio del código fuente | Este repositorio | Al día |
+| README.md con documentación técnica | Este archivo | Hecho |
+| Demo pregrabada | `docs/demo` | Pendiente (febrero) |
+| Muestra en vivo del software funcional | Defensa del 11/02/2027 | Pendiente |
+
+Tipo de desarrollo: **full stack** (React + FastAPI + PostgreSQL), que es el estándar que pide la materia. El despliegue en la nube está previsto para enero.
+
 ## Arquitectura
 
 ```
