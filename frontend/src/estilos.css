@@ -1,0 +1,29 @@
+:root { font-family: system-ui, sans-serif; color: #1d1d1f; background: #f6f6f4; }
+body { margin: 0; }
+.app header { background: #111; color: #e8c766; padding: 16px 24px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+.app h1 { font-size: 20px; margin: 0; }
+nav button { background: transparent; color: #f2f2f2; border: 1px solid #555; margin-left: 8px; }
+nav button.activo { background: #e8c766; color: #111; border-color: #e8c766; }
+main { padding: 24px; max-width: 1100px; margin: 0 auto; }
+h2 { font-size: 17px; margin: 24px 0 10px; }
+h3 { font-size: 15px; }
+button { padding: 7px 12px; border-radius: 6px; border: 1px solid #bbb; background: #fff; cursor: pointer; margin: 4px 4px 4px 0; }
+button[type=submit] { background: #111; color: #fff; border-color: #111; }
+input, select { padding: 6px 8px; border: 1px solid #bbb; border-radius: 6px; font: inherit; }
+label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; margin-bottom: 8px; }
+.tarjeta { background: #fff; border: 1px solid #e2e2e2; border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+.columnas { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+.grilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px 16px; }
+.fila-item { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+table { width: 100%; border-collapse: collapse; background: #fff; font-size: 14px; }
+th, td { border-bottom: 1px solid #eee; padding: 8px; text-align: left; }
+th { background: #fafafa; }
+tr.seleccionado { background: #fff8e1; }
+.error { background: #fde8e8; color: #8a1c1c; padding: 10px; border-radius: 6px; }
+.catalogo { list-style: none; padding: 0; max-height: 360px; overflow: auto; }
+.catalogo li { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid #eee; }
+.catalogo img { width: 44px; }
+.catalogo span { flex: 1; display: flex; flex-direction: column; }
+.indicadores { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+.indicadores div { background: #fff; border: 1px solid #e2e2e2; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 4px; }
+.indicadores strong { font-size: 20px; }
