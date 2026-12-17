@@ -1,3 +1,5 @@
+# Desarrollo: "docker compose up -d db" levanta solo la base.
+# Sistema completo: "docker compose up --build" levanta base, API e interfaz.
 services:
   db:
     image: postgres:16
@@ -9,5 +11,34 @@ services:
       - "5432:5432"
     volumes:
       - datos:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tcg"]
+      interval: 5s
+      retries: 10
+
+  api:
+    build: ./backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://tcg:tcg@db:5432/tcg
+      CORS_ORIGINS: http://localhost:8080
+      SECRET_KEY: ${SECRET_KEY:-solo-para-probar-en-local}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@local.test}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-cambiar-esta-clave}
+    ports:
+      - "8000:8000"
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: http://localhost:8000
+    depends_on:
+      - api
+    ports:
+      - "8080:80"
+
 volumes:
   datos:

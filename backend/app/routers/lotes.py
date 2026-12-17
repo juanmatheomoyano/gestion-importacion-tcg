@@ -5,7 +5,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from .. import models, schemas
+from ..auth import solo_admin
 from ..database import get_db
+from ..services import canales
 from ..services.costos import precio_sugerido
 from ..services.inventario import costos_de_lote
 
@@ -24,12 +26,15 @@ def _obtener(db: Session, lote_id: int) -> models.Lote:
 
 
 @router.get("", response_model=list[schemas.Lote])
-def listar(db: Session = Depends(get_db)):
-    return db.scalars(
+def listar(estado: models.EstadoLote | None = None, db: Session = Depends(get_db)):
+    consulta = (
         select(models.Lote)
         .options(selectinload(models.Lote.items))
-        .order_by(models.Lote.fecha_compra.desc())
-    ).all()
+        .order_by(models.Lote.fecha_compra.desc(), models.Lote.id.desc())
+    )
+    if estado:
+        consulta = consulta.where(models.Lote.estado == estado)
+    return db.scalars(consulta).all()
 
 
 @router.post("", response_model=schemas.Lote, status_code=201)
@@ -52,22 +57,51 @@ def detalle(lote_id: int, db: Session = Depends(get_db)):
     return _obtener(db, lote_id)
 
 
+# Un lote avanza pedido -> en tránsito -> recibido. Volver atrás desde recibido
+# haría desaparecer stock que quizás ya se vendió, así que no se permite.
+TRANSICIONES = {
+    models.EstadoLote.pedido: {models.EstadoLote.en_transito, models.EstadoLote.recibido},
+    models.EstadoLote.en_transito: {models.EstadoLote.pedido, models.EstadoLote.recibido},
+    models.EstadoLote.recibido: set(),
+}
+
+
 @router.patch("/{lote_id}/estado", response_model=schemas.Lote)
 def cambiar_estado(lote_id: int, datos: schemas.CambioEstado, db: Session = Depends(get_db)):
     lote = _obtener(db, lote_id)
+    if datos.estado != lote.estado and datos.estado not in TRANSICIONES[lote.estado]:
+        raise HTTPException(
+            status_code=409,
+            detail=f"Un lote {lote.estado.value} no puede pasar a {datos.estado.value}",
+        )
     lote.estado = datos.estado
     db.commit()
     return _obtener(db, lote_id)
+
+
+@router.delete("/{lote_id}", status_code=204, dependencies=[Depends(solo_admin)])
+def borrar(lote_id: int, db: Session = Depends(get_db)):
+    """Se puede borrar un lote cargado por error mientras no haya llegado."""
+    lote = _obtener(db, lote_id)
+    if lote.estado == models.EstadoLote.recibido:
+        raise HTTPException(status_code=409, detail="Un lote recibido no se puede borrar")
+    db.delete(lote)
+    db.commit()
 
 
 @router.get("/{lote_id}/costos", response_model=schemas.CostosLote)
 def costos(
     lote_id: int,
     margen: Decimal = Query(default=Decimal("0.40"), ge=0),
-    comision_canal: Decimal = Query(default=Decimal("0"), ge=0, lt=1),
+    comision_canal: Decimal | None = Query(default=None, ge=0, lt=1),
+    canal: models.Canal | None = Query(
+        default=None, description="Si se indica, usa la comisión configurada para ese canal"
+    ),
     db: Session = Depends(get_db),
 ):
     lote = _obtener(db, lote_id)
+    if comision_canal is None:
+        comision_canal = canales.obtener(db, canal).comision if canal else Decimal("0")
     nombres = {i.producto_id: i.producto.nombre for i in lote.items}
     items = [
         schemas.CostoItem(

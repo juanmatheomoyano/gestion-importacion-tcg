@@ -34,9 +34,18 @@ def _costos_recibidos(db: Session) -> dict[int, list[CostoItem]]:
     return por_producto
 
 
+def ventas_vigentes(db: Session) -> list[Venta]:
+    """Las ventas que cuentan: las anuladas no restan stock ni suman a la rentabilidad."""
+    return list(db.scalars(select(Venta).where(Venta.anulada.is_(False))).all())
+
+
+def costos_recibidos(db: Session) -> dict[int, list[CostoItem]]:
+    return _costos_recibidos(db)
+
+
 def _vendido(db: Session) -> dict[int, int]:
     vendido: dict[int, int] = defaultdict(int)
-    for venta in db.scalars(select(Venta)).all():
+    for venta in ventas_vigentes(db):
         vendido[venta.producto_id] += venta.cantidad
     return vendido
 
@@ -56,6 +65,7 @@ def calcular_stock(db: Session) -> list[dict]:
                 "vendido": vendido.get(producto.id, 0),
                 "disponible": ingresado - vendido.get(producto.id, 0),
                 "costo_promedio_ars": costo_promedio_ponderado(lista),
+                "stock_minimo": producto.stock_minimo,
             }
         )
     return filas
@@ -69,14 +79,17 @@ def disponible(db: Session, producto_id: int) -> int:
 def calcular_rentabilidad(db: Session) -> dict:
     costos = _costos_recibidos(db)
     ventas_total = Decimal("0")
+    comisiones = Decimal("0")
     costo_vendido = Decimal("0")
-    for venta in db.scalars(select(Venta)).all():
+    for venta in ventas_vigentes(db):
         ventas_total += Decimal(venta.precio_unitario_ars) * venta.cantidad
+        comisiones += Decimal(venta.comision_ars or 0)
         costo_vendido += costo_promedio_ponderado(costos.get(venta.producto_id, [])) * venta.cantidad
-    ganancia = ventas_total - costo_vendido
+    ganancia = ventas_total - comisiones - costo_vendido
     margen = (ganancia / ventas_total).quantize(Decimal("0.0001")) if ventas_total else Decimal("0")
     return {
         "ventas_ars": ventas_total.quantize(Decimal("0.01")),
+        "comisiones_ars": comisiones.quantize(Decimal("0.01")),
         "costo_vendido_ars": costo_vendido.quantize(Decimal("0.01")),
         "ganancia_ars": ganancia.quantize(Decimal("0.01")),
         "margen_sobre_ventas": margen,

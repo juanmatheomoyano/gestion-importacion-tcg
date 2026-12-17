@@ -1,22 +1,29 @@
 import { useEffect, useState } from 'react'
-import { api, pesos } from '../api.js'
+import { api, CANALES, hoy, pesos, porcentaje } from '../api.js'
 
-const hoy = () => new Date().toISOString().slice(0, 10)
 const VENTA_VACIA = { producto_id: '', fecha: hoy(), cantidad: 1, precio_unitario_ars: '', canal: 'web' }
 
-export default function StockVentas() {
+export default function StockVentas({ usuario }) {
   const [stock, setStock] = useState([])
   const [ventas, setVentas] = useState([])
   const [rent, setRent] = useState(null)
   const [venta, setVenta] = useState(VENTA_VACIA)
   const [error, setError] = useState('')
+  const [verAnuladas, setVerAnuladas] = useState(false)
+  const esAdmin = usuario?.rol === 'admin'
 
   const cargar = () => {
     api.stock().then(setStock).catch((e) => setError(e.message))
-    api.ventas().then(setVentas).catch((e) => setError(e.message))
+    api.ventas({ incluir_anuladas: verAnuladas }).then(setVentas).catch((e) => setError(e.message))
     api.rentabilidad().then(setRent).catch((e) => setError(e.message))
   }
-  useEffect(() => { cargar() }, [])
+  useEffect(() => { cargar() }, [verAnuladas])
+
+  const anular = async (v) => {
+    setError('')
+    if (!window.confirm(`¿Anular la venta ${v.id}? El stock vuelve a estar disponible.`)) return
+    try { await api.anularVenta(v.id); cargar() } catch (err) { setError(err.message) }
+  }
 
   const registrar = async (e) => {
     e.preventDefault()
@@ -36,9 +43,10 @@ export default function StockVentas() {
       {rent && (
         <div className="indicadores">
           <div><small>Ventas</small><strong>{pesos(rent.ventas_ars)}</strong></div>
+          <div><small>Comisiones de canales</small><strong>{pesos(rent.comisiones_ars)}</strong></div>
           <div><small>Costo de lo vendido</small><strong>{pesos(rent.costo_vendido_ars)}</strong></div>
-          <div><small>Ganancia</small><strong>{pesos(rent.ganancia_ars)}</strong></div>
-          <div><small>Margen sobre ventas</small><strong>{(Number(rent.margen_sobre_ventas) * 100).toFixed(1)} %</strong></div>
+          <div><small>Ganancia neta</small><strong>{pesos(rent.ganancia_ars)}</strong></div>
+          <div><small>Margen sobre ventas</small><strong>{porcentaje(rent.margen_sobre_ventas)}</strong></div>
         </div>
       )}
 
@@ -47,7 +55,7 @@ export default function StockVentas() {
         <thead><tr><th>Producto</th><th>Ingresado</th><th>Vendido</th><th>Disponible</th><th>Costo promedio</th></tr></thead>
         <tbody>
           {stock.map((s) => (
-            <tr key={s.producto_id}>
+            <tr key={s.producto_id} className={s.stock_minimo > 0 && s.disponible <= s.stock_minimo ? 'alerta' : ''}>
               <td>{s.producto}</td><td>{s.ingresado}</td><td>{s.vendido}</td><td><strong>{s.disponible}</strong></td><td>{pesos(s.costo_promedio_ars)}</td>
             </tr>
           ))}
@@ -70,9 +78,7 @@ export default function StockVentas() {
           <label>Precio unitario (ARS)<input type="number" step="0.01" min="0" required value={venta.precio_unitario_ars} onChange={(e) => setVenta({ ...venta, precio_unitario_ars: e.target.value })} /></label>
           <label>Canal
             <select value={venta.canal} onChange={(e) => setVenta({ ...venta, canal: e.target.value })}>
-              <option value="web">Web</option>
-              <option value="marketplace">Marketplace</option>
-              <option value="presencial">Presencial</option>
+              {Object.entries(CANALES).map(([v, t]) => <option key={v} value={v}>{t}</option>)}
             </select>
           </label>
         </div>
@@ -80,12 +86,18 @@ export default function StockVentas() {
       </form>
 
       <h2>Ventas</h2>
+      <label className="en-linea"><input type="checkbox" checked={verAnuladas} onChange={(e) => setVerAnuladas(e.target.checked)} /> Mostrar anuladas</label>
       <table>
-        <thead><tr><th>Fecha</th><th>Producto</th><th>Cantidad</th><th>Precio unitario</th><th>Canal</th></tr></thead>
+        <thead><tr><th>Fecha</th><th>Producto</th><th>Cant.</th><th>Precio unitario</th><th>Total</th><th>Comisión</th><th>Canal</th><th /></tr></thead>
         <tbody>
           {ventas.map((v) => (
-            <tr key={v.id}><td>{v.fecha}</td><td>{nombre(v.producto_id)}</td><td>{v.cantidad}</td><td>{pesos(v.precio_unitario_ars)}</td><td>{v.canal}</td></tr>
+            <tr key={v.id} className={v.anulada ? 'anulada' : ''}>
+              <td>{v.fecha}</td><td>{nombre(v.producto_id)}</td><td>{v.cantidad}</td><td>{pesos(v.precio_unitario_ars)}</td>
+              <td>{pesos(v.total_ars)}</td><td>{pesos(v.comision_ars)}</td><td>{CANALES[v.canal]}</td>
+              <td className="acciones">{v.anulada ? 'Anulada' : esAdmin && <button onClick={() => anular(v)}>Anular</button>}</td>
+            </tr>
           ))}
+          {ventas.length === 0 && <tr><td colSpan="8" className="vacio">Todavía no hay ventas.</td></tr>}
         </tbody>
       </table>
     </section>

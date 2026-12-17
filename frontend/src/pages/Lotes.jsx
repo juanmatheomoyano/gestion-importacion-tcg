@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
-import { api, dolares, pesos } from '../api.js'
+import { api, CANALES, dolares, hoy, pesos } from '../api.js'
 
-const hoy = () => new Date().toISOString().slice(0, 10)
 const LOTE_VACIO = {
   proveedor: '', fecha_compra: hoy(), tipo_cambio: '', costo_envio_usd: '0',
   impuestos_ars: '0', otros_gastos_ars: '0',
@@ -9,7 +8,7 @@ const LOTE_VACIO = {
 const ITEM_VACIO = { producto_id: '', cantidad: 1, precio_unitario_usd: '' }
 const ESTADOS = { pedido: 'Pedido', en_transito: 'En tránsito', recibido: 'Recibido' }
 
-export default function Lotes() {
+export default function Lotes({ usuario }) {
   const [productos, setProductos] = useState([])
   const [lotes, setLotes] = useState([])
   const [lote, setLote] = useState(LOTE_VACIO)
@@ -17,19 +16,30 @@ export default function Lotes() {
   const [seleccionado, setSeleccionado] = useState(null)
   const [margen, setMargen] = useState('0.40')
   const [comision, setComision] = useState('0')
+  const [canal, setCanal] = useState('')
   const [costos, setCostos] = useState(null)
+  const [cotizacion, setCotizacion] = useState(null)
   const [error, setError] = useState('')
+  const esAdmin = usuario?.rol === 'admin'
 
   const cargar = () => {
     api.productos().then(setProductos).catch((e) => setError(e.message))
     api.lotes().then(setLotes).catch((e) => setError(e.message))
   }
-  useEffect(() => { cargar() }, [])
+  useEffect(() => {
+    cargar()
+    // La última cotización cargada sirve de referencia para el tipo de cambio del lote.
+    api.cotizaciones().then((lista) => setCotizacion(lista[0] || null)).catch(() => {})
+  }, [])
 
   useEffect(() => {
     if (!seleccionado) return
-    api.costos(seleccionado, margen || 0, comision || 0).then(setCostos).catch((e) => setError(e.message))
-  }, [seleccionado, margen, comision])
+    // Con un canal elegido se usa la comisión configurada; si no, la que se escribe a mano.
+    const comisionManual = canal ? null : comision || 0
+    api.costos(seleccionado, margen || 0, comisionManual, canal || null)
+      .then(setCostos)
+      .catch((e) => setError(e.message))
+  }, [seleccionado, margen, comision, canal])
 
   const cambiarItem = (i, campo, valor) =>
     setItems(items.map((it, j) => (j === i ? { ...it, [campo]: valor } : it)))
@@ -50,8 +60,22 @@ export default function Lotes() {
   }
 
   const cambiarEstado = async (id, estado) => {
+    setError('')
+    if (estado === 'recibido' && !window.confirm('Al marcarlo como recibido, el stock pasa a estar disponible y el lote ya no se puede modificar. ¿Seguir?')) return
     try { await api.cambiarEstado(id, estado); cargar() } catch (err) { setError(err.message) }
   }
+
+  const borrar = async (id) => {
+    setError('')
+    if (!window.confirm(`¿Borrar el lote ${id}? Esta acción no se puede deshacer.`)) return
+    try {
+      await api.borrarLote(id)
+      if (seleccionado === id) { setSeleccionado(null); setCostos(null) }
+      cargar()
+    } catch (err) { setError(err.message) }
+  }
+
+  const usarCotizacion = () => setLote({ ...lote, tipo_cambio: String(Number(cotizacion.venta)) })
 
   return (
     <section>
@@ -61,7 +85,14 @@ export default function Lotes() {
         <div className="grilla">
           <label>Proveedor<input required value={lote.proveedor} onChange={(e) => setLote({ ...lote, proveedor: e.target.value })} /></label>
           <label>Fecha de compra<input type="date" required value={lote.fecha_compra} onChange={(e) => setLote({ ...lote, fecha_compra: e.target.value })} /></label>
-          <label>Tipo de cambio (ARS por USD)<input type="number" step="0.01" min="0.01" required value={lote.tipo_cambio} onChange={(e) => setLote({ ...lote, tipo_cambio: e.target.value })} /></label>
+          <label>Tipo de cambio (ARS por USD)<input type="number" step="0.01" min="0.01" required value={lote.tipo_cambio} onChange={(e) => setLote({ ...lote, tipo_cambio: e.target.value })} />
+            {cotizacion && (
+              <small>
+                Último dólar {cotizacion.tipo}: {pesos(cotizacion.venta)} ({cotizacion.fecha}){' '}
+                <button type="button" onClick={usarCotizacion}>Usar</button>
+              </small>
+            )}
+          </label>
           <label>Envío (USD)<input type="number" step="0.01" min="0" value={lote.costo_envio_usd} onChange={(e) => setLote({ ...lote, costo_envio_usd: e.target.value })} /></label>
           <label>Impuestos (ARS)<input type="number" step="0.01" min="0" value={lote.impuestos_ars} onChange={(e) => setLote({ ...lote, impuestos_ars: e.target.value })} /></label>
           <label>Otros gastos (ARS)<input type="number" step="0.01" min="0" value={lote.otros_gastos_ars} onChange={(e) => setLote({ ...lote, otros_gastos_ars: e.target.value })} /></label>
@@ -90,11 +121,14 @@ export default function Lotes() {
             <tr key={l.id} className={l.id === seleccionado ? 'seleccionado' : ''}>
               <td>{l.id}</td><td>{l.proveedor}</td><td>{l.fecha_compra}</td><td>{pesos(l.tipo_cambio)}</td>
               <td>
-                <select value={l.estado} onChange={(e) => cambiarEstado(l.id, e.target.value)}>
+                <select value={l.estado} disabled={l.estado === 'recibido'} onChange={(e) => cambiarEstado(l.id, e.target.value)}>
                   {Object.entries(ESTADOS).map(([v, t]) => <option key={v} value={v}>{t}</option>)}
                 </select>
               </td>
-              <td><button onClick={() => setSeleccionado(l.id)}>Ver costos</button></td>
+              <td className="acciones">
+                <button onClick={() => setSeleccionado(l.id)}>Ver costos</button>
+                {esAdmin && l.estado !== 'recibido' && <button onClick={() => borrar(l.id)}>Borrar</button>}
+              </td>
             </tr>
           ))}
         </tbody>
@@ -105,7 +139,15 @@ export default function Lotes() {
           <h2>Costo real del lote {costos.lote_id}</h2>
           <div className="grilla">
             <label>Margen buscado (0.40 = 40 %)<input type="number" step="0.01" min="0" value={margen} onChange={(e) => setMargen(e.target.value)} /></label>
-            <label>Comisión del canal (0.12 = 12 %)<input type="number" step="0.01" min="0" max="0.99" value={comision} onChange={(e) => setComision(e.target.value)} /></label>
+            <label>Canal de venta
+              <select value={canal} onChange={(e) => setCanal(e.target.value)}>
+                <option value="">Comisión a mano</option>
+                {Object.entries(CANALES).map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+              </select>
+            </label>
+            {canal
+              ? <label>Comisión configurada<input disabled value={`${(Number(costos.comision_canal) * 100).toFixed(1)} %`} /></label>
+              : <label>Comisión del canal (0.12 = 12 %)<input type="number" step="0.01" min="0" max="0.99" value={comision} onChange={(e) => setComision(e.target.value)} /></label>}
           </div>
           <table>
             <thead><tr><th>Producto</th><th>Cant.</th><th>Compra USD</th><th>Envío USD</th><th>Gastos ARS</th><th>Costo unitario</th><th>Precio sugerido</th></tr></thead>

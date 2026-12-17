@@ -120,3 +120,46 @@ sequenceDiagram
 - **Lógica de costos separada** de la API y de la base: se prueba sola y se puede reutilizar.
 - **El stock se calcula**, no se guarda: sale de los lotes recibidos menos las ventas, así no se desincroniza.
 - **Costo promedio ponderado** para la rentabilidad, porque un mismo producto puede llegar en lotes con costos distintos.
+
+## Módulos agregados en diciembre (segunda etapa)
+
+| Módulo | Qué hace |
+|---|---|
+| `services/seguridad.py`, `auth.py`, `routers/auth.py` | Claves con PBKDF2-SHA256 y sal, tokens JWT firmados, roles administrador y vendedor. Todas las rutas salvo el inicio de sesión piden token. |
+| `services/canales.py`, `routers/canales.py` | Comisión porcentual y costo fijo por canal. La comisión de cada venta se guarda al registrarla, para que un cambio posterior no altere ventas pasadas. |
+| `services/cotizaciones.py`, `routers/cotizaciones.py` | Tipos de cambio cargados a mano o traídos de una API pública, uno por tipo y día. |
+| `services/reportes.py`, `routers/reportes.py` | Tablero, ventas por mes, rentabilidad por producto, stock valorizado y exportación CSV. |
+| `migraciones/` | Migraciones de Alembic; una prueba verifica que coincidan con los modelos. |
+| `cli.py` | Comandos para crear un administrador y cargar datos de ejemplo. |
+
+Nuevas clases del modelo:
+
+```mermaid
+classDiagram
+    class Usuario {
+        +int id
+        +str email
+        +str nombre
+        +Rol rol
+        +bool activo
+    }
+    class ComisionCanal {
+        +Canal canal
+        +Decimal comision
+        +Decimal costo_fijo_ars
+    }
+    class Cotizacion {
+        +int id
+        +date fecha
+        +str tipo
+        +Decimal compra
+        +Decimal venta
+        +str fuente
+    }
+    class Venta {
+        +Decimal comision_ars
+        +bool anulada
+    }
+    Usuario "1" -- "0..*" Venta : registra
+    ComisionCanal ..> Venta : calcula comisión
+```

@@ -27,3 +27,32 @@ tr.seleccionado { background: #fff8e1; }
 .indicadores { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
 .indicadores div { background: #fff; border: 1px solid #e2e2e2; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 4px; }
 .indicadores strong { font-size: 20px; }
+.usuario { display: flex; align-items: center; gap: 8px; color: #f2f2f2; font-size: 13px; }
+.usuario button { background: transparent; color: #f2f2f2; border-color: #555; }
+.login { min-height: 100vh; display: grid; place-items: center; background: #111; }
+.login form { width: min(360px, 90vw); }
+.login h1 { font-size: 20px; margin: 0 0 4px; }
+.aviso { background: #edf7ed; color: #1e4620; padding: 10px; border-radius: 6px; }
+.vacio { color: #777; }
+.negativo { color: #8a1c1c; }
+tr.alerta { background: #fff4e5; }
+.insignia { background: #c9a227; color: #111; border-radius: 10px; padding: 1px 8px; font-size: 12px; margin-left: 6px; }
+.filtros { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+.filtros label { margin-bottom: 0; }
+.grafico { margin: 0; }
+.grafico svg { width: 100%; height: auto; }
+.grafico .eje { stroke: #ccc; }
+.grafico .etiqueta { font-size: 12px; fill: #555; }
+.grafico figcaption { display: flex; gap: 16px; font-size: 13px; margin-top: 4px; }
+.grafico figcaption i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 2px; }
+.acciones button { padding: 4px 8px; font-size: 13px; }
+td input { width: 90px; }
+@media (max-width: 700px) {
+  main { padding: 12px; }
+  nav button { margin: 4px 4px 0 0; }
+  table { font-size: 13px; }
+}
+tr.anulada td { color: #999; text-decoration: line-through; }
+tr.anulada td.acciones { text-decoration: none; }
+label.en-linea { flex-direction: row; align-items: center; gap: 6px; }
+label small button { padding: 2px 8px; margin-left: 4px; }
