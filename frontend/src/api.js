@@ -83,6 +83,9 @@ export const api = {
   costos: (id, margen, comision, canal) =>
     pedir(`/lotes/${id}/costos${consulta({ margen, comision_canal: comision, canal })}`),
 
+  // Simulador de compra (no guarda nada)
+  simular: (datos) => pedir('/simulador/importacion', json('POST', datos)),
+
   // Stock y ventas
   stock: () => pedir('/stock'),
   ventas: (filtros) => pedir(`/ventas${consulta(filtros)}`),
@@ -101,6 +104,8 @@ export const api = {
   resumen: () => pedir('/reportes/resumen'),
   ventasPorMes: (filtros) => pedir(`/reportes/ventas-por-mes${consulta(filtros)}`),
   rentabilidadPorProducto: (filtros) => pedir(`/reportes/rentabilidad-por-producto${consulta(filtros)}`),
+  rentabilidadPorCanal: (filtros) => pedir(`/reportes/rentabilidad-por-canal${consulta(filtros)}`),
+  costosPorLote: (filtros) => pedir(`/reportes/costos-por-lote${consulta(filtros)}`),
   stockValorizado: (filtros) => pedir(`/reportes/stock-valorizado${consulta(filtros)}`),
   descargarVentasCsv: (filtros) => descargar(`/reportes/ventas.csv${consulta(filtros)}`, 'ventas.csv'),
 }
@@ -109,6 +114,8 @@ export const pesos = (n) =>
   Number(n).toLocaleString('es-AR', { style: 'currency', currency: 'ARS' })
 export const dolares = (n) =>
   Number(n).toLocaleString('es-AR', { style: 'currency', currency: 'USD' })
-export const porcentaje = (fraccion) => `${(Number(fraccion) * 100).toFixed(1)} %`
+export const porcentaje = (fraccion) =>
+  `${(Number(fraccion) * 100).toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`
 export const CANALES = { web: 'Web propia', marketplace: 'Marketplace', presencial: 'Presencial' }
+export const ESTADOS_LOTE = { pedido: 'Pedido', en_transito: 'En tránsito', recibido: 'Recibido' }
 export const hoy = () => new Date().toISOString().slice(0, 10)

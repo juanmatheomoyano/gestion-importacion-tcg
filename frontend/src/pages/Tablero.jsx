@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { api, dolares, pesos } from '../api.js'
+import { api, dolares, pesos, porcentaje } from '../api.js'
 import GraficoBarras from '../componentes/GraficoBarras.jsx'
 
 const NOMBRE_MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
@@ -31,6 +31,7 @@ export default function Tablero({ irA }) {
         <div><small>Ventas del mes</small><strong>{pesos(resumen.ventas_mes_ars)}</strong><small>{resumen.unidades_mes} unidades</small></div>
         <div><small>Ganancia del mes</small><strong>{pesos(resumen.ganancia_mes_ars)}</strong><small>después de costo y comisiones</small></div>
         <div><small>Stock valorizado</small><strong>{pesos(resumen.stock_valorizado_ars)}</strong><small>{resumen.unidades_en_stock} unidades a costo</small></div>
+        <div><small>Recargo de importación</small><strong>{porcentaje(resumen.recargo_importacion)}</strong><small>envío, impuestos y gastos sobre la compra</small></div>
         <div><small>En camino</small><strong>{dolares(resumen.usd_en_camino)}</strong><small>{resumen.lotes_en_camino} lote(s) sin recibir</small></div>
         <div>
           <small>Dólar {cotizacion?.tipo || ''}</small>

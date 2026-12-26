@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from .. import schemas
 from ..database import get_db
+from ..models import EstadoLote
 from ..services import reportes
 
 router = APIRouter(prefix="/reportes", tags=["reportes"])
@@ -26,6 +27,21 @@ def rentabilidad_por_producto(
     desde: date | None = None, hasta: date | None = None, db: Session = Depends(get_db)
 ):
     return reportes.rentabilidad_por_producto(db, desde, hasta)
+
+
+@router.get("/rentabilidad-por-canal", response_model=list[schemas.RentabilidadCanal])
+def rentabilidad_por_canal(
+    desde: date | None = None, hasta: date | None = None, db: Session = Depends(get_db)
+):
+    return reportes.rentabilidad_por_canal(db, desde, hasta)
+
+
+@router.get("/costos-por-lote", response_model=list[schemas.CostoPorLote])
+def costos_por_lote(estado: EstadoLote | None = None, db: Session = Depends(get_db)):
+    return [
+        {**fila, "desglose": schemas.Desglose(**fila["desglose"].__dict__)}
+        for fila in reportes.costos_por_lote(db, estado)
+    ]
 
 
 @router.get("/stock-valorizado", response_model=list[schemas.StockValorizado])

@@ -1,17 +1,22 @@
 import { useEffect, useState } from 'react'
-import { api, pesos, porcentaje } from '../api.js'
+import { api, CANALES, ESTADOS_LOTE, pesos, porcentaje } from '../api.js'
 
 export default function Reportes() {
   const [filtro, setFiltro] = useState({ desde: '', hasta: '' })
   const [meses, setMeses] = useState([])
   const [productos, setProductos] = useState([])
   const [stock, setStock] = useState([])
+  const [canales, setCanales] = useState([])
+  const [lotes, setLotes] = useState([])
   const [error, setError] = useState('')
 
   const cargar = (f = filtro) => {
     setError('')
-    Promise.all([api.ventasPorMes(f), api.rentabilidadPorProducto(f), api.stockValorizado()])
-      .then(([m, p, s]) => { setMeses(m); setProductos(p); setStock(s) })
+    Promise.all([
+      api.ventasPorMes(f), api.rentabilidadPorProducto(f), api.stockValorizado(),
+      api.rentabilidadPorCanal(f), api.costosPorLote(),
+    ])
+      .then(([m, p, s, c, l]) => { setMeses(m); setProductos(p); setStock(s); setCanales(c); setLotes(l) })
       .catch((e) => setError(e.message))
   }
   useEffect(() => { cargar() }, [])
@@ -56,6 +61,35 @@ export default function Reportes() {
             </tr>
           ))}
           {productos.length === 0 && <tr><td colSpan="5" className="vacio">Sin ventas en el período.</td></tr>}
+        </tbody>
+      </table>
+
+      <h2>Rentabilidad por canal</h2>
+      <table>
+        <thead><tr><th>Canal</th><th>Ventas</th><th>Ingresos</th><th>Comisiones</th><th>Ganancia</th><th>Margen</th></tr></thead>
+        <tbody>
+          {canales.map((c) => (
+            <tr key={c.canal}>
+              <td>{CANALES[c.canal]}</td><td>{c.ventas}</td><td>{pesos(c.ventas_ars)}</td><td>{pesos(c.comisiones_ars)}</td>
+              <td className={Number(c.ganancia_ars) < 0 ? 'negativo' : ''}><strong>{pesos(c.ganancia_ars)}</strong></td>
+              <td>{porcentaje(c.margen_sobre_ventas)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      <h2>Costo puesto por lote</h2>
+      <table>
+        <thead><tr><th>Lote</th><th>Proveedor</th><th>Estado</th><th>Unidades</th><th>Compra</th><th>Envío</th><th>Impuestos</th><th>Total</th><th>Recargo</th></tr></thead>
+        <tbody>
+          {lotes.map((l) => (
+            <tr key={l.lote_id}>
+              <td>{l.lote_id}</td><td>{l.proveedor}</td><td>{ESTADOS_LOTE[l.estado]}</td><td>{l.desglose.unidades}</td>
+              <td>{pesos(l.desglose.compra_ars)}</td><td>{pesos(l.desglose.envio_ars)}</td><td>{pesos(l.desglose.impuestos_ars)}</td>
+              <td><strong>{pesos(l.desglose.total_ars)}</strong></td><td>{porcentaje(l.desglose.recargo_importacion)}</td>
+            </tr>
+          ))}
+          {lotes.length === 0 && <tr><td colSpan="9" className="vacio">Todavía no hay lotes.</td></tr>}
         </tbody>
       </table>
 

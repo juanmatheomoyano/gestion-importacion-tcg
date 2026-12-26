@@ -12,10 +12,10 @@ from decimal import Decimal
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
-from ..models import EstadoLote, Lote, Producto, Venta
+from ..models import Canal, EstadoLote, Lote, Producto, Venta
 from . import cotizaciones
 from .costos import costo_promedio_ponderado
-from .inventario import calcular_stock, costos_recibidos, ventas_vigentes
+from .inventario import calcular_stock, costos_recibidos, desglose_de_lote, ventas_vigentes
 
 CENTAVO = Decimal("0.01")
 CERO = Decimal("0")
@@ -96,6 +96,70 @@ def rentabilidad_por_producto(
     return sorted(filas, key=lambda f: f["ganancia_ars"], reverse=True)
 
 
+def rentabilidad_por_canal(
+    db: Session, desde: date | None = None, hasta: date | None = None
+) -> list[dict]:
+    """Cuánto deja cada canal después de su comisión y del costo de lo vendido."""
+    promedio = _costos_promedio(db)
+    acumulado = {
+        canal: {"ventas": 0, "unidades": 0, "monto": CERO, "comisiones": CERO, "costo": CERO}
+        for canal in Canal
+    }
+    for v in _filtrar(ventas_vigentes(db), desde, hasta):
+        fila = acumulado[v.canal]
+        fila["ventas"] += 1
+        fila["unidades"] += v.cantidad
+        fila["monto"] += Decimal(v.precio_unitario_ars) * v.cantidad
+        fila["comisiones"] += Decimal(v.comision_ars or 0)
+        fila["costo"] += promedio.get(v.producto_id, CERO) * v.cantidad
+    filas = []
+    for canal, f in acumulado.items():
+        ganancia = f["monto"] - f["comisiones"] - f["costo"]
+        filas.append(
+            {
+                "canal": canal,
+                "ventas": f["ventas"],
+                "unidades": f["unidades"],
+                "ventas_ars": _q(f["monto"]),
+                "comisiones_ars": _q(f["comisiones"]),
+                "costo_ars": _q(f["costo"]),
+                "ganancia_ars": _q(ganancia),
+                "margen_sobre_ventas": _margen(ganancia, f["monto"]),
+            }
+        )
+    return sorted(filas, key=lambda f: f["ganancia_ars"], reverse=True)
+
+
+def costos_por_lote(db: Session, estado: EstadoLote | None = None) -> list[dict]:
+    """Costo puesto de cada lote, separado en compra, envío, impuestos y otros gastos."""
+    consulta = select(Lote).options(selectinload(Lote.items)).order_by(
+        Lote.fecha_compra.desc(), Lote.id.desc()
+    )
+    if estado:
+        consulta = consulta.where(Lote.estado == estado)
+    return [
+        {
+            "lote_id": lote.id,
+            "proveedor": lote.proveedor,
+            "fecha_compra": lote.fecha_compra,
+            "estado": lote.estado,
+            "tipo_cambio": lote.tipo_cambio,
+            "desglose": desglose_de_lote(lote),
+        }
+        for lote in db.scalars(consulta).all()
+        if lote.items
+    ]
+
+
+def recargo_importacion(db: Session) -> Decimal:
+    """Recargo promedio de los lotes recibidos, ponderado por lo que se pagó en cada uno."""
+    compra = total = CERO
+    for fila in costos_por_lote(db, EstadoLote.recibido):
+        compra += fila["desglose"].compra_ars
+        total += fila["desglose"].total_ars
+    return ((total - compra) / compra).quantize(Decimal("0.0001")) if compra else CERO
+
+
 def stock_valorizado(db: Session) -> list[dict]:
     filas = []
     for s in calcular_stock(db):
@@ -137,6 +201,7 @@ def resumen(db: Session, hoy: date | None = None) -> dict:
         "lotes_en_camino": len(en_camino),
         "usd_en_camino": _q(usd_en_camino),
         "productos_a_reponer": sum(1 for f in valorizado if f["reponer"]),
+        "recargo_importacion": recargo_importacion(db),
         "ultima_cotizacion": cotizaciones.ultima(db),
     }
 

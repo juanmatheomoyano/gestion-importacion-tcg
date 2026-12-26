@@ -6,10 +6,18 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from ..models import EstadoLote, Lote, Producto, Venta
-from .costos import CostoItem, GastosLote, ItemCompra, calcular_costos, costo_promedio_ponderado
+from .costos import (
+    CostoItem,
+    Desglose,
+    GastosLote,
+    ItemCompra,
+    calcular_costos,
+    costo_promedio_ponderado,
+    desglosar,
+)
 
 
-def costos_de_lote(lote: Lote) -> list[CostoItem]:
+def datos_de_lote(lote: Lote) -> tuple[list[ItemCompra], GastosLote]:
     items = [
         ItemCompra(i.producto_id, i.cantidad, Decimal(i.precio_unitario_usd)) for i in lote.items
     ]
@@ -19,7 +27,15 @@ def costos_de_lote(lote: Lote) -> list[CostoItem]:
         impuestos_ars=Decimal(lote.impuestos_ars),
         otros_gastos_ars=Decimal(lote.otros_gastos_ars),
     )
-    return calcular_costos(items, gastos)
+    return items, gastos
+
+
+def costos_de_lote(lote: Lote) -> list[CostoItem]:
+    return calcular_costos(*datos_de_lote(lote))
+
+
+def desglose_de_lote(lote: Lote) -> Desglose:
+    return desglosar(*datos_de_lote(lote))
 
 
 def _costos_recibidos(db: Session) -> dict[int, list[CostoItem]]:

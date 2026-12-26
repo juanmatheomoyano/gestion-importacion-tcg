@@ -1,0 +1,18 @@
+[
+  {
+    "moneda": "USD",
+    "casa": "oficial",
+    "nombre": "Oficial",
+    "compra": 1605,
+    "venta": 1655,
+    "fechaActualizacion": "2026-12-24T18:55:00.000Z"
+  },
+  {
+    "moneda": "USD",
+    "casa": "blue",
+    "nombre": "Blue",
+    "compra": 1685,
+    "venta": 1705,
+    "fechaActualizacion": "2026-12-24T23:25:00.000Z"
+  }
+]

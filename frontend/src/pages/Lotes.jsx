@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
-import { api, CANALES, dolares, hoy, pesos } from '../api.js'
+import { api, CANALES, dolares, ESTADOS_LOTE as ESTADOS, hoy, pesos, porcentaje } from '../api.js'
+import Desglose from '../componentes/Desglose.jsx'
 
 const LOTE_VACIO = {
   proveedor: '', fecha_compra: hoy(), tipo_cambio: '', costo_envio_usd: '0',
   impuestos_ars: '0', otros_gastos_ars: '0',
 }
 const ITEM_VACIO = { producto_id: '', cantidad: 1, precio_unitario_usd: '' }
-const ESTADOS = { pedido: 'Pedido', en_transito: 'En tránsito', recibido: 'Recibido' }
 
 export default function Lotes({ usuario }) {
   const [productos, setProductos] = useState([])
@@ -146,7 +146,7 @@ export default function Lotes({ usuario }) {
               </select>
             </label>
             {canal
-              ? <label>Comisión configurada<input disabled value={`${(Number(costos.comision_canal) * 100).toFixed(1)} %`} /></label>
+              ? <label>Comisión configurada<input disabled value={`${porcentaje(costos.comision_canal)} + ${pesos(costos.costo_fijo_canal_ars)} por venta`} /></label>
               : <label>Comisión del canal (0.12 = 12 %)<input type="number" step="0.01" min="0" max="0.99" value={comision} onChange={(e) => setComision(e.target.value)} /></label>}
           </div>
           <table>
@@ -161,7 +161,7 @@ export default function Lotes({ usuario }) {
               ))}
             </tbody>
           </table>
-          <p>Costo total del lote: <strong>{pesos(costos.costo_total_ars)}</strong></p>
+          <Desglose desglose={costos.desglose} />
         </div>
       )}
     </section>

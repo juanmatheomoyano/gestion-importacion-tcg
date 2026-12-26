@@ -6,7 +6,17 @@ from fastapi.middleware.cors import CORSMiddleware
 from .auth import usuario_actual
 from .config import CORS_ORIGINS, CREAR_TABLAS
 from .database import Base, SessionLocal, engine
-from .routers import auth, canales, catalogo, cotizaciones, lotes, productos, reportes, ventas
+from .routers import (
+    auth,
+    canales,
+    catalogo,
+    cotizaciones,
+    lotes,
+    productos,
+    reportes,
+    simulador,
+    ventas,
+)
 from .services.usuarios import crear_admin_inicial
 
 
@@ -24,7 +34,7 @@ async def lifespan(_: FastAPI):
 app = FastAPI(
     title="Gestión de importación y reventa TCG",
     description="Lotes importados, costo real por carta, stock, ventas y rentabilidad.",
-    version="0.2.0",
+    version="0.3.0",
     lifespan=lifespan,
 )
 app.add_middleware(
@@ -37,7 +47,7 @@ app.add_middleware(
 # El login es público; todo lo demás exige un usuario con sesión iniciada.
 app.include_router(auth.router)
 protegido = [Depends(usuario_actual)]
-for modulo in (productos, catalogo, lotes, ventas, canales, cotizaciones, reportes):
+for modulo in (productos, catalogo, lotes, ventas, canales, cotizaciones, reportes, simulador):
     app.include_router(modulo.router, dependencies=protegido)
 
 

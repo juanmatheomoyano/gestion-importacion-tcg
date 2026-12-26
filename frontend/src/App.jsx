@@ -4,6 +4,7 @@ import Login from './pages/Login.jsx'
 import Tablero from './pages/Tablero.jsx'
 import Productos from './pages/Productos.jsx'
 import Lotes from './pages/Lotes.jsx'
+import Simulador from './pages/Simulador.jsx'
 import StockVentas from './pages/StockVentas.jsx'
 import Reportes from './pages/Reportes.jsx'
 import Cotizaciones from './pages/Cotizaciones.jsx'
@@ -12,6 +13,7 @@ import Configuracion from './pages/Configuracion.jsx'
 const SECCIONES = {
   tablero: { titulo: 'Tablero', componente: Tablero },
   productos: { titulo: 'Productos', componente: Productos },
+  simulador: { titulo: 'Simulador', componente: Simulador },
   lotes: { titulo: 'Lotes y costos', componente: Lotes },
   stock: { titulo: 'Stock y ventas', componente: StockVentas },
   reportes: { titulo: 'Reportes', componente: Reportes },

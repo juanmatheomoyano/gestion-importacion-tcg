@@ -9,7 +9,7 @@ from ..auth import solo_admin
 from ..database import get_db
 from ..services import canales
 from ..services.costos import precio_sugerido
-from ..services.inventario import costos_de_lote
+from ..services.inventario import costos_de_lote, desglose_de_lote
 
 router = APIRouter(prefix="/lotes", tags=["lotes"])
 
@@ -100,13 +100,20 @@ def costos(
     db: Session = Depends(get_db),
 ):
     lote = _obtener(db, lote_id)
+    costo_fijo = Decimal("0")
     if comision_canal is None:
-        comision_canal = canales.obtener(db, canal).comision if canal else Decimal("0")
+        if canal:
+            config = canales.obtener(db, canal)
+            comision_canal, costo_fijo = Decimal(config.comision), Decimal(config.costo_fijo_ars)
+        else:
+            comision_canal = Decimal("0")
     nombres = {i.producto_id: i.producto.nombre for i in lote.items}
     items = [
         schemas.CostoItem(
             producto=nombres[c.producto_id],
-            precio_sugerido_ars=precio_sugerido(c.costo_unitario_ars, margen, comision_canal),
+            precio_sugerido_ars=precio_sugerido(
+                c.costo_unitario_ars, margen, comision_canal, costo_fijo
+            ),
             **c.__dict__,
         )
         for c in costos_de_lote(lote)
@@ -115,6 +122,8 @@ def costos(
         lote_id=lote.id,
         margen=margen,
         comision_canal=comision_canal,
+        costo_fijo_canal_ars=costo_fijo,
         costo_total_ars=sum((i.costo_total_ars for i in items), Decimal("0")),
+        desglose=schemas.Desglose(**desglose_de_lote(lote).__dict__),
         items=items,
     )

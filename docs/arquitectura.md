@@ -18,6 +18,7 @@ flowchart LR
     op --> CU6[Registrar venta]
     op --> CU7[Consultar stock]
     op --> CU8[Consultar rentabilidad]
+    op --> CU9[Simular una compra]
     CU2 --> api
     CU2 -. extiende .-> CU1
     CU6 -. incluye .-> CU7
@@ -32,7 +33,8 @@ flowchart LR
 | Ver costo real y precio sugerido | Prorratea gastos por ítem y calcula el precio según margen y comisión. |
 | Registrar venta | Descuenta stock. Rechaza la venta si no hay disponible. |
 | Consultar stock | Ingresado, vendido, disponible y costo promedio por producto. |
-| Consultar rentabilidad | Ventas, costo de lo vendido, ganancia y margen. |
+| Consultar rentabilidad | Ventas, costo de lo vendido, ganancia y margen, por producto y por canal. |
+| Simular una compra | Antes de comprar: costo puesto por unidad, precio mínimo para no perder y precio sugerido. |
 
 ## Diagrama de clases (modelo de datos)
 
@@ -128,7 +130,8 @@ sequenceDiagram
 | `services/seguridad.py`, `auth.py`, `routers/auth.py` | Claves con PBKDF2-SHA256 y sal, tokens JWT firmados, roles administrador y vendedor. Todas las rutas salvo el inicio de sesión piden token. |
 | `services/canales.py`, `routers/canales.py` | Comisión porcentual y costo fijo por canal. La comisión de cada venta se guarda al registrarla, para que un cambio posterior no altere ventas pasadas. |
 | `services/cotizaciones.py`, `routers/cotizaciones.py` | Tipos de cambio cargados a mano o traídos de una API pública, uno por tipo y día. |
-| `services/reportes.py`, `routers/reportes.py` | Tablero, ventas por mes, rentabilidad por producto, stock valorizado y exportación CSV. |
+| `services/reportes.py`, `routers/reportes.py` | Tablero, ventas por mes, rentabilidad por producto y por canal, costo puesto por lote, stock valorizado y exportación CSV. |
+| `services/simulador.py`, `routers/simulador.py` | Costo puesto y precio sugerido de una compra que todavía no se hizo, con las mismas reglas que un lote real. No guarda nada. |
 | `migraciones/` | Migraciones de Alembic; una prueba verifica que coincidan con los modelos. |
 | `cli.py` | Comandos para crear un administrador y cargar datos de ejemplo. |
 

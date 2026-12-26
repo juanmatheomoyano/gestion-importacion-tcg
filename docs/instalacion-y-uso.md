@@ -61,6 +61,7 @@ cd frontend
 npm install
 cp .env.example .env             # VITE_API_URL=http://localhost:8000
 npm run dev
+npm test                         # pruebas de pantallas
 ```
 
 La interfaz queda en http://localhost:5173.
@@ -82,13 +83,14 @@ La interfaz queda en http://localhost:5173.
 
 1. **Iniciar sesión** con el administrador. Hay dos roles: *administrador* (todo) y *vendedor* (carga y consulta, sin borrar ni anular ni cambiar configuración).
 2. **Tablero**: ventas y ganancia del mes, stock valorizado, gráfico de los últimos seis meses y productos para reponer.
-3. **Productos**: cargar un producto sellado o una carta a mano, o buscar una carta en el catálogo y tocar *Agregar*. Cada producto tiene un stock mínimo que dispara el aviso de reposición.
-4. **Lotes y costos**: cargar un lote con proveedor, fecha, tipo de cambio, envío, impuestos y los productos con cantidad y precio en USD. El botón *Usar* toma la última cotización cargada. *Ver costos* muestra el costo real de cada producto y el precio sugerido según el margen y el canal elegido.
-5. Cuando el lote llega, cambiar su estado a **Recibido**. Recién ahí suma stock, y ya no se puede volver atrás ni borrar.
-6. **Stock y ventas**: registrar ventas (no deja vender más de lo disponible). La comisión del canal se calcula sola. Un administrador puede anular una venta: deja de contar en stock y rentabilidad, pero queda registrada.
-7. **Reportes**: filtrar por fechas, ver ventas por mes, rentabilidad por producto y stock valorizado, y exportar las ventas a CSV para Excel.
-8. **Cotizaciones**: cargar una cotización a mano o tocar *Actualizar* para traer las del día desde la API pública.
-9. **Configuración**: comisión y costo fijo de cada canal, usuarios (solo administrador) y cambio de clave.
+3. **Simulador**: antes de comprar, cargar los productos con su precio en USD, el envío y los impuestos (en porcentaje sobre compra más envío, o en pesos si ya se conocen). Muestra el costo puesto por unidad, el precio mínimo para no perder y el precio sugerido según el margen y el canal. Si no se escribe el tipo de cambio, usa la última cotización del tipo elegido (por defecto, dólar tarjeta). No guarda nada.
+4. **Productos**: cargar un producto sellado o una carta a mano, o buscar una carta en el catálogo y tocar *Agregar*. Cada producto tiene un stock mínimo que dispara el aviso de reposición.
+5. **Lotes y costos**: cargar un lote con proveedor, fecha, tipo de cambio, envío, impuestos y los productos con cantidad y precio en USD. El botón *Usar* toma la última cotización cargada. *Ver costos* muestra el costo real de cada producto, el precio sugerido según el margen y el canal elegido, y de qué está hecho el costo (compra, envío, impuestos y otros gastos).
+6. Cuando el lote llega, cambiar su estado a **Recibido**. Recién ahí suma stock, y ya no se puede volver atrás ni borrar.
+7. **Stock y ventas**: registrar ventas (no deja vender más de lo disponible). La comisión del canal se calcula sola. Un administrador puede anular una venta: deja de contar en stock y rentabilidad, pero queda registrada.
+8. **Reportes**: filtrar por fechas, ver ventas por mes, rentabilidad por producto y por canal, costo puesto por lote y stock valorizado, y exportar las ventas a CSV para Excel.
+9. **Cotizaciones**: cargar una cotización a mano o tocar *Actualizar* para traer las del día desde la API pública.
+10. **Configuración**: comisión y costo fijo de cada canal, usuarios (solo administrador) y cambio de clave.
 
 ## Ejemplo
 
@@ -97,4 +99,5 @@ Lote de 4 cajas a USD 55 cada una, envío USD 40, impuestos ARS 60.000, tipo de 
 - Costo total: (220 + 40) x 1.200 + 60.000 = **ARS 372.000**
 - Costo por caja: **ARS 93.000**
 - Precio sugerido con 40 % de margen y 12 % de comisión: 93.000 x 1,40 / 0,88 = **ARS 147.954,55**
+- En el simulador, el precio mínimo para no perder vendiendo sin comisión es ARS 93.000 y el recargo de importación es 40,9 % ((372.000 - 264.000) / 264.000).
 - Si se vende una caja a ARS 150.000 por un canal con 12 % de comisión y ARS 500 de costo fijo, la comisión es 150.000 x 0,12 + 500 = **ARS 18.500**.

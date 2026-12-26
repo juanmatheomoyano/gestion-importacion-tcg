@@ -1,13 +1,14 @@
 """Cotizaciones del dólar.
 
 Se pueden cargar a mano o traer de una API pública (por defecto dolarapi.com).
-La respuesta esperada de GET {DOLAR_API_URL}/dolares es una lista con objetos
-del estilo {"casa": "blue", "compra": 1200, "venta": 1230, "fechaActualizacion": "..."}.
+La respuesta de GET {DOLAR_API_URL}/dolares es una lista con objetos
+{"moneda", "casa", "nombre", "compra", "venta", "fechaActualizacion"}. El formato se
+verificó contra la API real el 26/12/2026 (ver tests/datos/dolarapi_2026-12-24.json).
 Si la API no responde o cambia el formato, el sistema sigue funcionando con
 las cotizaciones cargadas a mano.
 """
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 
 import httpx
@@ -16,6 +17,9 @@ from sqlalchemy.orm import Session
 
 from ..config import DOLAR_API_URL
 from ..models import Cotizacion
+
+# Argentina no tiene horario de verano: UTC-3 todo el año.
+HORA_ARGENTINA = timezone(timedelta(hours=-3), "ART")
 
 TIPOS_CONOCIDOS = {"oficial", "blue", "bolsa", "contadoconliqui", "tarjeta", "mayorista", "cripto"}
 
@@ -42,12 +46,21 @@ def _decimal(valor) -> Decimal | None:
 
 
 def _fecha(valor: str | None) -> date:
+    """Fecha de la cotización en hora de Argentina.
+
+    La API informa la hora en UTC: una cotización de las 22 h de Buenos Aires llega
+    como la 1 h del día siguiente y quedaría en el día equivocado.
+    """
+    hoy = datetime.now(HORA_ARGENTINA).date()
     if not valor:
-        return date.today()
+        return hoy
     try:
-        return datetime.fromisoformat(valor.replace("Z", "+00:00")).date()
+        momento = datetime.fromisoformat(valor.replace("Z", "+00:00"))
     except ValueError:
-        return date.today()
+        return hoy
+    if momento.tzinfo is None:
+        return momento.date()
+    return momento.astimezone(HORA_ARGENTINA).date()
 
 
 class ClienteDolar:

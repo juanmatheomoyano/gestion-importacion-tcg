@@ -84,18 +84,67 @@ def calcular_costos(items: list[ItemCompra], gastos: GastosLote) -> list[CostoIt
 
 
 def precio_sugerido(
-    costo_unitario_ars: Decimal, margen: Decimal, comision_canal: Decimal = Decimal("0")
+    costo_unitario_ars: Decimal,
+    margen: Decimal,
+    comision_canal: Decimal = Decimal("0"),
+    costo_fijo_ars: Decimal = Decimal("0"),
 ) -> Decimal:
-    """Precio de venta para ganar `margen` sobre el costo después de pagar la comisión del canal.
+    """Precio de venta para ganar `margen` sobre el costo después de pagar el canal.
 
     margen=0.40 significa 40 % sobre el costo. comision_canal=0.12 significa que el
-    canal (por ejemplo un marketplace) se queda con el 12 % del precio.
+    canal (por ejemplo un marketplace) se queda con el 12 % del precio. costo_fijo_ars
+    es lo que el canal cobra por venta además del porcentaje (se calcula por unidad).
     """
     if margen < 0:
         raise ValueError("El margen no puede ser negativo")
     if not (Decimal("0") <= comision_canal < Decimal("1")):
         raise ValueError("La comisión tiene que estar entre 0 y 1")
-    return _redondear(costo_unitario_ars * (1 + margen) / (1 - comision_canal))
+    if costo_fijo_ars < 0:
+        raise ValueError("El costo fijo no puede ser negativo")
+    return _redondear(
+        (costo_unitario_ars * (1 + margen) + costo_fijo_ars) / (1 - comision_canal)
+    )
+
+
+@dataclass(frozen=True)
+class Desglose:
+    """De qué está hecho el costo puesto de un lote, todo en ARS."""
+
+    unidades: int
+    compra_ars: Decimal
+    envio_ars: Decimal
+    impuestos_ars: Decimal
+    otros_gastos_ars: Decimal
+    total_ars: Decimal
+    costo_promedio_unidad_ars: Decimal
+    recargo_importacion: Decimal
+
+
+def desglosar(items: list[ItemCompra], gastos: GastosLote) -> Desglose:
+    """Separa el costo del lote en compra, envío, impuestos y otros gastos.
+
+    recargo_importacion es cuánto se agrega por traerlo, sobre el precio de compra:
+    0.35 significa que el producto puesto en Argentina cuesta 35 % más que lo que se
+    pagó al proveedor. Sirve para comparar proveedores y vías de envío.
+    """
+    if gastos.tipo_cambio <= 0:
+        raise ValueError("El tipo de cambio tiene que ser mayor a cero")
+    compra_usd = sum((i.precio_unitario_usd * i.cantidad for i in items), Decimal("0"))
+    unidades = sum(i.cantidad for i in items)
+    compra = compra_usd * gastos.tipo_cambio
+    envio = gastos.costo_envio_usd * gastos.tipo_cambio
+    total = compra + envio + gastos.impuestos_ars + gastos.otros_gastos_ars
+    recargo = ((total - compra) / compra).quantize(Decimal("0.0001")) if compra else Decimal("0")
+    return Desglose(
+        unidades=unidades,
+        compra_ars=_redondear(compra),
+        envio_ars=_redondear(envio),
+        impuestos_ars=_redondear(gastos.impuestos_ars),
+        otros_gastos_ars=_redondear(gastos.otros_gastos_ars),
+        total_ars=_redondear(total),
+        costo_promedio_unidad_ars=_redondear(total / unidades) if unidades else Decimal("0.00"),
+        recargo_importacion=recargo,
+    )
 
 
 def costo_promedio_ponderado(costos: list[CostoItem]) -> Decimal:

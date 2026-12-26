@@ -80,12 +80,70 @@ class CostoItem(BaseModel):
     precio_sugerido_ars: Decimal
 
 
+class Desglose(BaseModel):
+    unidades: int
+    compra_ars: Decimal
+    envio_ars: Decimal
+    impuestos_ars: Decimal
+    otros_gastos_ars: Decimal
+    total_ars: Decimal
+    costo_promedio_unidad_ars: Decimal
+    recargo_importacion: Decimal
+
+
 class CostosLote(BaseModel):
     lote_id: int
     margen: Decimal
     comision_canal: Decimal
+    costo_fijo_canal_ars: Decimal = Decimal("0")
     costo_total_ars: Decimal
+    desglose: Desglose
     items: list[CostoItem]
+
+
+class ItemSimulado(BaseModel):
+    descripcion: str = Field(min_length=1, max_length=200)
+    cantidad: int = Field(gt=0)
+    precio_unitario_usd: Decimal = Field(ge=0)
+
+
+class SimulacionCrear(BaseModel):
+    """Una compra que todavía no se hizo, para saber cuánto cuesta puesta y a cuánto venderla."""
+
+    items: list[ItemSimulado] = Field(min_length=1, max_length=50)
+    costo_envio_usd: Decimal = Field(default=Decimal("0"), ge=0)
+    impuestos_pct: Decimal = Field(
+        default=Decimal("0"), ge=0, le=5,
+        description="Impuestos como proporción del valor de compra más envío (0.5 = 50 %)",
+    )
+    impuestos_ars: Decimal = Field(default=Decimal("0"), ge=0, description="Impuestos en pesos, si se conocen")
+    otros_gastos_ars: Decimal = Field(default=Decimal("0"), ge=0)
+    tipo_cambio: Decimal | None = Field(default=None, gt=0)
+    tipo_cotizacion: str = Field(
+        default="tarjeta", description="Cotización a usar si no se indica el tipo de cambio"
+    )
+    margen: Decimal = Field(default=Decimal("0.40"), ge=0)
+    canal: Canal | None = None
+
+
+class ItemSimuladoResultado(BaseModel):
+    descripcion: str
+    cantidad: int
+    costo_unitario_ars: Decimal
+    precio_equilibrio_ars: Decimal
+    precio_sugerido_ars: Decimal
+    ganancia_unitaria_ars: Decimal
+
+
+class Simulacion(BaseModel):
+    tipo_cambio: Decimal
+    origen_tipo_cambio: str
+    impuestos_ars: Decimal
+    comision_canal: Decimal
+    costo_fijo_canal_ars: Decimal
+    margen: Decimal
+    desglose: Desglose
+    items: list[ItemSimuladoResultado]
 
 
 class VentaCrear(BaseModel):
@@ -227,6 +285,26 @@ class RentabilidadProducto(BaseModel):
     margen_sobre_ventas: Decimal
 
 
+class RentabilidadCanal(BaseModel):
+    canal: Canal
+    ventas: int
+    unidades: int
+    ventas_ars: Decimal
+    comisiones_ars: Decimal
+    costo_ars: Decimal
+    ganancia_ars: Decimal
+    margen_sobre_ventas: Decimal
+
+
+class CostoPorLote(BaseModel):
+    lote_id: int
+    proveedor: str
+    fecha_compra: date
+    estado: EstadoLote
+    tipo_cambio: Decimal
+    desglose: Desglose
+
+
 class StockValorizado(BaseModel):
     producto_id: int
     producto: str
@@ -247,4 +325,5 @@ class Resumen(BaseModel):
     lotes_en_camino: int
     usd_en_camino: Decimal
     productos_a_reponer: int
+    recargo_importacion: Decimal
     ultima_cotizacion: Cotizacion | None
