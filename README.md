@@ -21,7 +21,8 @@ Un emprendimiento que importa producto de Pokémon TCG para revender en Argentin
 | Reportes (tablero, ventas por mes, rentabilidad por producto y por canal, costo puesto por lote, stock valorizado, exportación CSV) | Hecho, con pruebas |
 | Desglose del costo puesto (compra, envío, impuestos, otros) y recargo de importación | Hecho, con pruebas |
 | Simulador de compra: costo puesto, precio mínimo y precio sugerido antes de comprar | Hecho, con pruebas |
-| Interfaz web en React (tablero, simulador, productos, lotes, stock y ventas, reportes, cotizaciones, configuración) | Hecho, con pruebas de pantalla |
+| Interfaz web en React con tablero de estadística (indicadores, gráficos, reportes por período) | Hecho, con pruebas de pantalla |
+| Datos de ejemplo de un año y versión de demostración sin servidor | Hecho |
 | Migraciones con Alembic | Hecho, con pruebas |
 | Contenedores Docker (base, API y web) | Hecho |
 | Despliegue en la nube | Preparado; se publica desde la cuenta del alumno ([`docs/despliegue.md`](docs/despliegue.md)) |
@@ -68,6 +69,15 @@ React (Vite)  --HTTP/JSON-->  FastAPI  --SQLAlchemy-->  PostgreSQL
 
 Más detalle y diagramas UML en [`docs/arquitectura.md`](docs/arquitectura.md).
 
+## Demostración sin servidor
+
+La interfaz se puede compilar en modo demostración: no llama a la API y usa respuestas guardadas con un año de datos de ejemplo.
+
+```bash
+cd backend && python -m app.exportar_demo ../frontend/src/demo/datos.json   # regenera los datos
+cd ../frontend && VITE_DEMO=1 npx vite build --outDir dist-demo --base ./
+```
+
 ## Endpoints principales
 
 | Recurso | Endpoints |
@@ -79,7 +89,7 @@ Más detalle y diagramas UML en [`docs/arquitectura.md`](docs/arquitectura.md).
 | Ventas y stock | `GET/POST /ventas`, `PATCH /ventas/{id}/anular`, `GET /stock`, `GET /rentabilidad` |
 | Canales | `GET /canales`, `PUT /canales/{canal}` |
 | Cotizaciones | `GET/POST /cotizaciones`, `GET /cotizaciones/ultima`, `POST /cotizaciones/actualizar` |
-| Reportes | `GET /reportes/resumen`, `/ventas-por-mes`, `/rentabilidad-por-producto`, `/rentabilidad-por-canal`, `/costos-por-lote`, `/stock-valorizado`, `/ventas.csv` |
+| Reportes | `GET /reportes/resumen`, `/ventas-por-mes`, `/ventas-por-dia`, `/ventas-por-tipo`, `/rentabilidad-por-producto`, `/rentabilidad-por-canal`, `/costos-por-lote`, `/stock-valorizado`, `/ventas.csv` |
 
 La documentación interactiva completa está en `http://localhost:8000/docs`.
 
@@ -124,8 +134,8 @@ npm run dev                        # http://localhost:5173
 ## Pruebas
 
 ```bash
-cd backend && pytest -v      # 66 pruebas de la API y la lógica
-cd frontend && npm test      # 9 pruebas de pantallas
+cd backend && pytest -v      # 73 pruebas de la API y la lógica
+cd frontend && npm test      # 10 pruebas de pantallas
 ```
 
 Resultados documentados en [`docs/pruebas.md`](docs/pruebas.md).

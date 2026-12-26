@@ -50,7 +50,7 @@ Comandos útiles:
 
 ```bash
 python -m app.cli crear-admin    # Crea un administrador pidiendo email, nombre y clave
-python -m app.cli demo           # Carga productos, lotes, ventas y cotizaciones de ejemplo
+python -m app.cli demo           # Carga un año de datos de ejemplo (solo en una base vacía)
 alembic revision --autogenerate -m "descripcion"   # Nueva migración tras cambiar los modelos
 ```
 
@@ -65,6 +65,14 @@ npm test                         # pruebas de pantallas
 ```
 
 La interfaz queda en http://localhost:5173.
+
+### Datos de ejemplo con Docker
+
+```bash
+docker compose exec api python -m app.cli demo
+```
+
+La demo se carga solo si la base no tiene productos. Para empezar de cero con los datos de ejemplo nuevos, `docker compose down -v` borra la base de Docker (se pierde todo lo cargado en ella) y `docker compose up --build` la vuelve a crear.
 
 ## Variables de entorno del backend
 
@@ -82,7 +90,7 @@ La interfaz queda en http://localhost:5173.
 ## Uso
 
 1. **Iniciar sesión** con el administrador. Hay dos roles: *administrador* (todo) y *vendedor* (carga y consulta, sin borrar ni anular ni cambiar configuración).
-2. **Tablero**: ventas y ganancia del mes, stock valorizado, gráfico de los últimos seis meses y productos para reponer.
+2. **Tablero**: ocho indicadores con variación contra el mes anterior, ventas y ganancia de 12 meses, ventas por día, dólar de 45 días, ganancia por canal, por tipo y por producto, y el stock que hay que atender (sin stock, bajo el mínimo o con menos de 30 días de cobertura).
 3. **Simulador**: antes de comprar, cargar los productos con su precio en USD, el envío y los impuestos (en porcentaje sobre compra más envío, o en pesos si ya se conocen). Muestra el costo puesto por unidad, el precio mínimo para no perder y el precio sugerido según el margen y el canal. Si no se escribe el tipo de cambio, usa la última cotización del tipo elegido (por defecto, dólar tarjeta). No guarda nada.
 4. **Productos**: cargar un producto sellado o una carta a mano, o buscar una carta en el catálogo y tocar *Agregar*. Cada producto tiene un stock mínimo que dispara el aviso de reposición.
 5. **Lotes y costos**: cargar un lote con proveedor, fecha, tipo de cambio, envío, impuestos y los productos con cantidad y precio en USD. El botón *Usar* toma la última cotización cargada. *Ver costos* muestra el costo real de cada producto, el precio sugerido según el margen y el canal elegido, y de qué está hecho el costo (compra, envío, impuestos y otros gastos).

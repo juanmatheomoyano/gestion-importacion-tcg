@@ -1,4 +1,7 @@
+import { pedirDemo } from './demo/api.js'
+
 const BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000'
+export const ES_DEMO = import.meta.env.VITE_DEMO === '1'
 const CLAVE_SESION = 'gestion-tcg-sesion'
 
 // La sesión (token y datos del usuario) se guarda en el navegador para no pedir login en cada recarga.
@@ -14,6 +17,7 @@ let alVencerSesion = () => {}
 export const cuandoVenzaLaSesion = (fn) => { alVencerSesion = fn }
 
 async function pedir(ruta, opciones = {}) {
+  if (ES_DEMO) return pedirDemo(ruta, opciones)
   const token = sesion.leer()?.access_token
   const resp = await fetch(`${BASE}${ruta}`, {
     ...opciones,
@@ -46,6 +50,7 @@ const consulta = (params = {}) => {
 }
 
 async function descargar(ruta, nombreArchivo) {
+  if (ES_DEMO) throw new Error('En la demostración no se exporta el CSV.')
   const token = sesion.leer()?.access_token
   const resp = await fetch(`${BASE}${ruta}`, { headers: { Authorization: `Bearer ${token}` } })
   if (!resp.ok) throw new Error('No se pudo descargar el archivo')
@@ -105,6 +110,8 @@ export const api = {
   ventasPorMes: (filtros) => pedir(`/reportes/ventas-por-mes${consulta(filtros)}`),
   rentabilidadPorProducto: (filtros) => pedir(`/reportes/rentabilidad-por-producto${consulta(filtros)}`),
   rentabilidadPorCanal: (filtros) => pedir(`/reportes/rentabilidad-por-canal${consulta(filtros)}`),
+  ventasPorDia: (filtros) => pedir(`/reportes/ventas-por-dia${consulta(filtros)}`),
+  ventasPorTipo: (filtros) => pedir(`/reportes/ventas-por-tipo${consulta(filtros)}`),
   costosPorLote: (filtros) => pedir(`/reportes/costos-por-lote${consulta(filtros)}`),
   stockValorizado: (filtros) => pedir(`/reportes/stock-valorizado${consulta(filtros)}`),
   descargarVentasCsv: (filtros) => descargar(`/reportes/ventas.csv${consulta(filtros)}`, 'ventas.csv'),
@@ -118,4 +125,33 @@ export const porcentaje = (fraccion) =>
   `${(Number(fraccion) * 100).toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`
 export const CANALES = { web: 'Web propia', marketplace: 'Marketplace', presencial: 'Presencial' }
 export const ESTADOS_LOTE = { pedido: 'Pedido', en_transito: 'En tránsito', recibido: 'Recibido' }
-export const hoy = () => new Date().toISOString().slice(0, 10)
+export const TIPOS_PRODUCTO = { sellado: 'Sellado', carta: 'Cartas sueltas' }
+// Fecha de hoy en Buenos Aires (la de UTC puede ser la del día siguiente a la noche).
+export const hoy = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' })
+export const haceDias = (n) => {
+  const d = new Date(`${hoy()}T12:00:00`)
+  d.setDate(d.getDate() - n)
+  return d.toISOString().slice(0, 10)
+}
+
+const COMPACTO = new Intl.NumberFormat('es-AR', {
+  style: 'currency', currency: 'ARS', notation: 'compact', maximumFractionDigits: 1,
+})
+// "$ 15,7 M": para indicadores y ejes, donde el número completo no entra.
+export const pesosCompacto = (n) => COMPACTO.format(Number(n))
+export const numero = (n) => Number(n).toLocaleString('es-AR')
+
+const NOMBRE_MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
+const MES_LARGO = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
+export const etiquetaMes = (mes) => {
+  const [anio, m] = mes.split('-')
+  return `${NOMBRE_MES[Number(m) - 1]} ${anio.slice(2)}`
+}
+export const mesLargo = (mes) => {
+  const [anio, m] = mes.split('-')
+  return `${MES_LARGO[Number(m) - 1]} ${anio}`
+}
+export const etiquetaDia = (fecha) => {
+  const [, m, d] = fecha.split('-')
+  return `${Number(d)} ${NOMBRE_MES[Number(m) - 1]}`
+}

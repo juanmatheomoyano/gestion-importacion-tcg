@@ -1,6 +1,6 @@
 from datetime import date
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
@@ -27,6 +27,18 @@ def rentabilidad_por_producto(
     desde: date | None = None, hasta: date | None = None, db: Session = Depends(get_db)
 ):
     return reportes.rentabilidad_por_producto(db, desde, hasta)
+
+
+@router.get("/ventas-por-dia", response_model=list[schemas.VentasDia])
+def ventas_por_dia(
+    hasta: date | None = None, dias: int = Query(default=30, ge=1, le=366), db: Session = Depends(get_db)
+):
+    return reportes.ventas_por_dia(db, hasta, dias)
+
+
+@router.get("/ventas-por-tipo", response_model=list[schemas.VentasTipo])
+def ventas_por_tipo(desde: date | None = None, hasta: date | None = None, db: Session = Depends(get_db)):
+    return reportes.ventas_por_tipo(db, desde, hasta)
 
 
 @router.get("/rentabilidad-por-canal", response_model=list[schemas.RentabilidadCanal])

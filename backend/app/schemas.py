@@ -285,6 +285,22 @@ class RentabilidadProducto(BaseModel):
     margen_sobre_ventas: Decimal
 
 
+class VentasDia(BaseModel):
+    fecha: date
+    unidades: int
+    operaciones: int
+    ventas_ars: Decimal
+    ganancia_ars: Decimal
+
+
+class VentasTipo(BaseModel):
+    tipo: TipoProducto
+    unidades: int
+    ventas_ars: Decimal
+    ganancia_ars: Decimal
+    margen_sobre_ventas: Decimal
+
+
 class RentabilidadCanal(BaseModel):
     canal: Canal
     ventas: int
@@ -313,6 +329,8 @@ class StockValorizado(BaseModel):
     valor_ars: Decimal
     stock_minimo: int
     reponer: bool
+    vendidas_90_dias: int = 0
+    dias_cobertura: int | None = None
 
 
 class Resumen(BaseModel):
@@ -320,6 +338,17 @@ class Resumen(BaseModel):
     ventas_mes_ars: Decimal
     ganancia_mes_ars: Decimal
     unidades_mes: int
+    operaciones_mes: int
+    ticket_promedio_ars: Decimal
+    margen_mes: Decimal
+    ventas_mes_anterior_ars: Decimal
+    ganancia_mes_anterior_ars: Decimal
+    unidades_mes_anterior: int
+    variacion_ventas: Decimal | None
+    variacion_ganancia: Decimal | None
+    ventas_12_meses_ars: Decimal
+    ganancia_12_meses_ars: Decimal
+    margen_12_meses: Decimal
     stock_valorizado_ars: Decimal
     unidades_en_stock: int
     lotes_en_camino: int

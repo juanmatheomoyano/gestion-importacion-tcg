@@ -1,11 +1,12 @@
 import { pesos, porcentaje } from '../api.js'
 
 // Partes del costo puesto, en el orden en que se pagan.
+// Colores de serie en el orden fijo del sistema visual.
 const PARTES = [
-  { clave: 'compra_ars', nombre: 'Compra al proveedor', color: '#111111' },
-  { clave: 'envio_ars', nombre: 'Envío internacional', color: '#c9a227' },
-  { clave: 'impuestos_ars', nombre: 'Impuestos y aduana', color: '#8a6d12' },
-  { clave: 'otros_gastos_ars', nombre: 'Otros gastos', color: '#b8b8b8' },
+  { clave: 'compra_ars', nombre: 'Compra al proveedor', color: 'var(--serie-1)' },
+  { clave: 'envio_ars', nombre: 'Envío internacional', color: 'var(--serie-2)' },
+  { clave: 'impuestos_ars', nombre: 'Impuestos y aduana', color: 'var(--serie-3)' },
+  { clave: 'otros_gastos_ars', nombre: 'Otros gastos', color: 'var(--serie-4)' },
 ]
 
 export default function Desglose({ desglose }) {
@@ -23,7 +24,7 @@ export default function Desglose({ desglose }) {
       <ul>
         {PARTES.map((p) => (
           <li key={p.clave}>
-            <i style={{ background: p.color }} />
+            <i className="muestra" style={{ background: p.color }} />
             {p.nombre}: <strong>{pesos(desglose[p.clave])}</strong>
           </li>
         ))}

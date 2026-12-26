@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { api, CANALES, hoy, pesos, porcentaje } from '../api.js'
+import { api, CANALES, hoy, pesos, pesosCompacto, porcentaje } from '../api.js'
+import Indicador from '../componentes/Indicador.jsx'
 
 const VENTA_VACIA = { producto_id: '', fecha: hoy(), cantidad: 1, precio_unitario_ars: '', canal: 'web' }
 
@@ -42,11 +43,10 @@ export default function StockVentas({ usuario }) {
       {error && <p className="error">{error}</p>}
       {rent && (
         <div className="indicadores">
-          <div><small>Ventas</small><strong>{pesos(rent.ventas_ars)}</strong></div>
-          <div><small>Comisiones de canales</small><strong>{pesos(rent.comisiones_ars)}</strong></div>
-          <div><small>Costo de lo vendido</small><strong>{pesos(rent.costo_vendido_ars)}</strong></div>
-          <div><small>Ganancia neta</small><strong>{pesos(rent.ganancia_ars)}</strong></div>
-          <div><small>Margen sobre ventas</small><strong>{porcentaje(rent.margen_sobre_ventas)}</strong></div>
+          <Indicador titulo="Ventas totales" valor={pesosCompacto(rent.ventas_ars)} detalle={pesos(rent.ventas_ars)} />
+          <Indicador titulo="Costo de lo vendido" valor={pesosCompacto(rent.costo_vendido_ars)} detalle={`comisiones: ${pesosCompacto(rent.comisiones_ars)}`} />
+          <Indicador titulo="Ganancia neta" valor={pesosCompacto(rent.ganancia_ars)} detalle={pesos(rent.ganancia_ars)} />
+          <Indicador titulo="Margen sobre ventas" valor={porcentaje(rent.margen_sobre_ventas)} detalle="después de costo y comisiones" />
         </div>
       )}
 
